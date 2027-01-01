@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RiddleHub - 謎解き＆脱出ゲーム投稿サイト</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --text: #f8fafc;
+      --text-sub: #94a3b8;
+      --border: #334155;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --gold: #f59e0b;
+      --purple: #a855f7;
+    }
+
+    body.meta-red-mode {
+      --bg: #1a0505;
+      --card-bg: #2d0a0a;
+      --border: #7f1d1d;
+      --accent: #ef4444;
+      --text: #fecaca;
+    }
+
+    body.meta-glitch-mode {
+      animation: glitchBg 0.25s infinite;
+      --accent: #22c55e;
+      --border: #15803d;
+    }
+    @keyframes glitchBg {
+      0% { filter: contrast(100%); }
+      50% { filter: contrast(130%) hue-rotate(90deg); }
+      100% { filter: contrast(100%); }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; transition: background-color 0.4s ease; }
+    
+    header { background-color: var(--card-bg); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; position: relative; }
+    header h1 { font-size: 1.3rem; color: var(--accent); cursor: pointer; user-select: none; }
+    header nav { display: flex; gap: 0.8rem; align-items: center; }
+    header nav button { background: transparent; border: 1px solid var(--accent); color: var(--accent); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+    header nav button:hover { background: var(--accent); color: var(--bg); }
+
+    .meta-search-bar {
+      background: #080d1a;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 0.8rem;
+      color: var(--text);
+      font-size: 0.85rem;
+      width: 140px;
+      transition: width 0.3s, border-color 0.2s;
+    }
+    .meta-search-bar:focus { width: 220px; outline: none; border-color: var(--accent); }
+
+    main { flex: 1; max-width: 900px; width: 100%; margin: 2rem auto; padding: 0 1rem; }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .btn { background: var(--accent); color: var(--bg); border: none; padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 0.3rem 0.6rem; font-size: 0.8rem; border-radius: 4px; cursor: pointer; }
+    .btn-danger:hover { background: var(--danger); color: white; }
+
+    input[type="text"], input[type="number"], textarea, select { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 0.6rem; margin-top: 0.4rem; font-size: 1rem; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+    label { font-size: 0.9rem; color: var(--text-sub); display: block; margin-top: 1rem; }
+
+    .file-drop-area {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+      margin-top: 0.4rem;
+      cursor: pointer;
+      background: #0b1120;
+    }
+    .file-drop-area:hover { border-color: var(--accent); }
+    .file-drop-area input[type="file"] { display: none; }
+    .preview-container { position: relative; display: inline-block; margin-top: 0.5rem; }
+    .preview-img { max-height: 180px; max-width: 100%; border-radius: 6px; display: block; border: 1px solid var(--border); }
+    .remove-img-btn {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: var(--danger);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 24px;
+      padding: 0;
+    }
+
+    .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.5rem; margin-top: 1rem; }
+    .game-card { display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s, border-color 0.2s; position: relative; }
+    .game-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .game-card-content { cursor: pointer; }
+    .game-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: space-between; }
+    .game-meta { font-size: 0.85rem; color: var(--text-sub); margin-top: 0.8rem; border-top: 1px solid var(--border); padding-top: 0.5rem; display: flex; justify-content: space-between; align-items: center; }
+    .best-badge { font-size: 0.8rem; color: var(--gold); display: inline-block; margin-top: 0.3rem; font-weight: bold; }
+    .meta-tag { background: #4c1d95; color: #e9d5ff; font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: bold; }
+
+    .play-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1rem; }
+    .play-status { display: flex; gap: 1rem; align-items: center; }
+    .timer-display { font-size: 1.1rem; font-weight: bold; font-family: monospace; color: var(--accent); background: #0b1120; padding: 0.2rem 0.6rem; border-radius: 4px; border: 1px solid var(--border); }
+    .stage-counter { font-size: 0.9rem; color: var(--text-sub); font-weight: bold; }
+    
+    .question-box { font-size: 1.1rem; margin: 1.5rem 0; white-space: pre-wrap; background: #0b1120; padding: 1.2rem; border-radius: 8px; border-left: 4px solid var(--accent); }
+    .play-img-wrapper { text-align: center; margin: 1rem 0; }
+    .img-preview-play { max-width: 100%; max-height: 350px; border-radius: 8px; border: 1px solid var(--border); object-fit: contain; }
+    .feedback { margin-top: 1rem; padding: 0.8rem; border-radius: 6px; font-weight: bold; display: none; }
+    .feedback.error { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); display: block; }
+    .feedback.success { background: rgba(34, 197, 94, 0.2); color: var(--success); border: 1px solid var(--success); display: block; }
+    .hint-box { background: rgba(56, 189, 248, 0.1); border: 1px dashed var(--accent); padding: 1rem; border-radius: 6px; margin-top: 1rem; display: none; }
+
+    .meta-clue-alert {
+      background: rgba(147, 51, 234, 0.35);
+      border: 1px solid #a855f7;
+      color: #f3e8ff;
+      padding: 1.2rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      font-size: 1rem;
+      display: none;
+      box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
+      animation: pulseAlert 1.5s infinite alternate;
+    }
+    @keyframes pulseAlert {
+      from { transform: scale(0.99); }
+      to { transform: scale(1.01); }
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .secret-trigger-symbol {
+      cursor: pointer;
+      opacity: 0.3;
+      transition: opacity 0.2s, transform 0.2s;
+      font-size: 1.3rem;
+      user-select: none;
+    }
+    .secret-trigger-symbol:hover { opacity: 1; transform: scale(1.4); }
+
+    .result-box { background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin: 1.5rem auto; max-width: 400px; }
+    .result-time { font-size: 2.2rem; font-family: monospace; color: var(--accent); font-weight: bold; margin: 0.5rem 0; }
+    .record-alert { color: var(--gold); font-weight: bold; margin-top: 0.5rem; font-size: 1.1rem; }
+
+    .stage-editor { border: 1px dashed var(--border); padding: 1rem; border-radius: 8px; margin-top: 1rem; background: #131d2e; }
+    .meta-config-box { background: #1e1b4b; border: 1px solid #4338ca; border-radius: 8px; padding: 1.2rem; margin-top: 1.5rem; }
+    .hidden { display: none !important; }
+    .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text-sub); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1 id="siteLogo" onclick="handleLogoClick()">🧩 RiddleHub</h1>
+    <nav>
+      <input type="text" id="metaSearchInput" class="meta-search-bar" placeholder="🔍 検索..." onkeydown="handleSearchInputKey(event)" oninput="handleSearchInputChange(event)">
+      <button onclick="showCreateView()">＋ 謎解きを投稿する</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 一覧画面 -->
+    <section id="listView">
+      <h2>公開中のゲーム・謎解き</h2>
+      <div class="game-grid" id="gameGrid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <p style="font-size: 1.2rem; margin-bottom: 1rem;">該当するゲームがありません。</p>
+        <button class="btn" onclick="showCreateView()">最初の謎解きを投稿する</button>
+      </div>
+    </section>
+
+    <!-- プレイ画面 -->
+    <section id="playView" class="hidden">
+      <div class="card">
+        <div class="play-header">
+          <h2 id="playTitle">ゲームタイトル</h2>
+          <div class="play-status">
+            <span class="timer-display" id="playTimer">⏱ 00:00</span>
+            <span class="stage-counter" id="stageCounter">Stage 1 / 1</span>
+          </div>
+        </div>
+
+        <div id="playStageArea">
+          <div id="metaAlertBox" class="meta-clue-alert"></div>
+
+          <div class="play-img-wrapper" id="playImageContainer">
+            <img id="playImage" class="img-preview-play hidden" src="" alt="謎解き画像">
+          </div>
+          <div class="question-box" id="playQuestion">問題文</div>
+
+          <form id="answerForm" onsubmit="handleAnswer(event)">
+            <label for="playerAnswer">答えを入力（ひらがな・カタカナ・英数字対応）</label>
+            <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+              <input type="text" id="playerAnswer" placeholder="解答を入力..." required autocomplete="off">
+              <button type="submit" class="btn" style="flex-shrink: 0;">回答する</button>
+            </div>
+          </form>
+
+          <div id="playFeedback" class="feedback"></div>
+
+          <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem;">
+            <button type="button" class="btn btn-secondary" onclick="toggleHint()">💡 ヒントを見る</button>
+            <button type="button" class="btn btn-secondary" onclick="stopGameAndBack()">一覧に戻る</button>
+          </div>
+          <div id="playHint" class="hint-box"></div>
+        </div>
+
+        <!-- クリア＆リザルト画面 -->
+        <div id="clearArea" class="hidden" style="text-align: center; padding: 1.5rem 0;">
+          <h2 style="color: var(--success); font-size: 2rem; margin-bottom: 0.5rem;">🎉 脱出成功！</h2>
+          <p id="clearMessage">すべての謎を解き明かしました！</p>
+
+          <div class="result-box">
+            <div style="font-size: 0.9rem; color: var(--text-sub);">クリアタイム</div>
+            <div class="result-time" id="finalClearTime">00:00</div>
+            <div id="recordAlert" class="record-alert hidden">🏆 自己ベスト更新！</div>
+            <div id="bestTimeDisplay" style="font-size: 0.85rem; color: var(--text-sub); margin-top: 0.5rem;"></div>
+          </div>
+
+          <button class="btn" onclick="showListView()">他のゲームを探す</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 投稿画面 -->
+    <section id="createView" class="hidden">
+      <div class="card">
+        <h2>新しい謎解きゲームを投稿</h2>
+        <form id="createForm" onsubmit="handleCreateGame(event)">
+          <label for="gameTitleInput">タイトル</label>
+          <input type="text" id="gameTitleInput" placeholder="例: 密室の洋館からの脱出" required>
+
+          <label for="gameDescInput">概要 / ストーリー</label>
+          <textarea id="gameDescInput" rows="2" placeholder="プレイヤーを引き込む短い導入文"></textarea>
+
+          <label for="gameAuthorInput">作者名</label>
+          <input type="text" id="gameAuthorInput" placeholder="あなたのお名前" required>
+
+          <!-- 自由度を高めた大謎（WEBギミック）オプション -->
+          <div class="meta-config-box">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <strong>🌐 自由な大謎（メタ・WEB連動ギミック）を仕掛ける</strong>
+              <input type="checkbox" id="enableMetaTrick" style="width: auto; margin: 0; cursor: pointer;" onchange="toggleMetaTrickSettings(this.checked)">
+            </div>
+            
+            <div id="metaTrickOptions" class="hidden" style="margin-top: 1rem;">
+              <p style="color: var(--text-sub); font-size: 0.85rem; margin-bottom: 0.8rem;">
+                【トリガー（発動条件）】と【アクション（演出・効果）】を自由に組み合わせて、独創的な大謎を作れます。
+              </p>
+
+              <label>1. 発動トリガー（どうやって大謎を起こすか？）</label>
+              <select id="metaTriggerType" onchange="updateMetaTriggerFields()">
+                <option value="search_keyword">🔍 上部検索バーに特定の合言葉を入力</option>
+                <option value="logo_clicks">🧩 サイトロゴを連続でクリック（連打）</option>
+                <option value="footer_symbol">👁‍🗨 最下部フッターの怪しいマークを発見・クリック</option>
+                <option value="key_sequence">⌨️ キーボードで特定の英単語を直接タイプ（プレイ中に入力）</option>
+                <option value="time_delay">⏳ 制限時間・特定秒数の経過（時限トラップ・自動発動）</option>
+                <option value="wrong_answer">❌ 解答欄に特定の『裏ワード』を入力</option>
+              </select>
+
+              <div id="triggerParamArea">
+                <label id="triggerParamLabel">合言葉・キーワード</label>
+                <input type="text" id="triggerParamInput" placeholder="例: truth">
+              </div>
+
+              <label style="margin-top: 1.2rem;">2. 発生する効果・リアクション</label>
+              <select id="metaActionType" onchange="updateMetaActionFields()">
+                <option value="unlock_stage">🌟 【真の大謎】隠しエクストラステージを出現させる</option>
+                <option value="alert_red">⚡ システム警告メッセージ ＋ 画面の赤色侵食</option>
+                <option value="alert_glitch">💻 画面のグリッチ・サイバーノイズ化 ＋ 通信受信</option>
+                <option value="rewrite_question">📝 現在の問題文を『真相の文面』に強制改ざんする</option>
+              </select>
+
+              <div id="actionParamArea">
+                <label id="actionParamLabel">表示するメッセージ・暗号</label>
+                <textarea id="actionParamInput" rows="2" placeholder="例: 隠された真実が明かされた。"></textarea>
+              </div>
+
+              <div id="extraStageArea" style="border: 1px dashed var(--purple); padding: 0.8rem; border-radius: 6px; margin-top: 0.8rem; background: rgba(168, 85, 247, 0.1);">
+                <strong style="color: var(--purple);">🌟 隠しステージ（真・大謎）の設定</strong>
+                <label style="margin-top: 0.5rem;">隠しステージの問題文</label>
+                <textarea id="extraStageQuestion" rows="2" placeholder="全てのピースが揃った時、最後の扉が開く..."></textarea>
+                <label>隠しステージの答え（カンマ区切りで複数可）</label>
+                <input type="text" id="extraStageAnswer" placeholder="例: escape, 脱出, エスケープ">
+              </div>
+            </div>
+          </div>
+
+          <h3 style="margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">通常ステージ設定</h3>
+          <div id="stageList"></div>
+
+          <button type="button" class="btn btn-secondary" style="margin-top: 1rem; width: 100%;" onclick="addStageInput()">＋ 通常ステージを追加する</button>
+
+          <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button type="submit" class="btn" style="flex: 1;">投稿・公開する</button>
+            <button type="button" class="btn btn-secondary" onclick="showListView()">キャンセル</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>&copy; RiddleHub Project - 謎解き探索プラットフォーム</span>
+    <span id="footerSecretSymbol" class="secret-trigger-symbol hidden" onclick="handleFooterSecretClick()">👁‍🗨</span>
+  </footer>
+
+  <script>
+    function loadGames() {
+      const saved = localStorage.getItem("riddlehub_games");
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      return parsed.filter(g => g.id !== "demo-1" && g.title !== "時計塔の閉じ込められた部屋");
+    }
+
+    function saveGames(games) {
+      try {
+        localStorage.setItem("riddlehub_games", JSON.stringify(games));
+      } catch (e) {
+        alert("保存容量がいっぱいです。画像サイズが大きすぎる可能性があります。");
+      }
+    }
+
+    function loadBestTimes() {
+      const saved = localStorage.getItem("riddlehub_best_times");
+      return saved ? JSON.parse(saved) : {};
+    }
+
+    function saveBestTime(gameId, seconds) {
+      const records = loadBestTimes();
+      const currentBest = records[gameId];
+      let isNew = false;
+      if (!currentBest || seconds < currentBest) {
+        records[gameId] = seconds;
+        localStorage.setItem("riddlehub_best_times", JSON.stringify(records));
+        isNew = true;
+      }
+      return { isNew, best: records[gameId] };
+    }
+
+    let games = loadGames();
+    let currentGame = null;
+    let currentStages = [];
+    let currentStageIndex = 0;
+
+    // 大謎関連
+    let logoClickCount = 0;
+    let logoClickTimer = null;
+    let keyBuffer = '';
+    let timeTriggerTimeout = null;
+    let metaTriggered = false;
+    let extraStageAdded = false;
+
+    // タイマー管理
+    let timerInterval = null;
+    let startTime = 0;
+    let elapsedSeconds = 0;
+
+    function isPlaying() {
+      return !document.getElementById('playView').classList.contains('hidden');
+    }
+
+    function startTimer() {
+      stopTimer();
+      startTime = Date.now();
+      elapsedSeconds = 0;
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      if (timeTriggerTimeout) {
+        clearTimeout(timeTriggerTimeout);
+        timeTriggerTimeout = null;
+      }
+    }
+
+    function formatTime(totalSec) {
+      const mins = Math.floor(totalSec / 60).toString().padStart(2, '0');
+      const secs = (totalSec % 60).toString().padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function updateTimerDisplay() {
+      const el = document.getElementById('playTimer');
+      if (el) el.textContent = `⏱ ${formatTime(elapsedSeconds)}`;
+    }
+
+    function stopGameAndBack() {
+      stopTimer();
+      resetMetaEffects();
+      showListView();
+    }
+
+    function normalize(text) {
+      return (text || '')
+        .toString()
+        .trim()
+        .toLowerCase()
+        .replace(/[Ａ-Ｚａ-ｚ０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+        .replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60));
+    }
+
+    function switchView(viewId) {
+      ['listView', 'playView', 'createView'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(viewId).classList.remove('hidden');
+      window.scrollTo(0, 0);
+    }
+
+    function showListView() {
+      stopTimer();
+      currentGame = null;
+      resetMetaEffects();
+      renderGameGrid();
+      switchView('listView');
+    }
+
+    function showCreateView() {
+      stopTimer();
+      currentGame = null;
+      resetMetaEffects();
+      document.getElementById('createForm').reset();
+      document.getElementById('stageList').innerHTML = '';
+      document.getElementById('enableMetaTrick').checked = false;
+      toggleMetaTrickSettings(false);
+      addStageInput();
+      switchView('createView');
+    }
+
+    function resetMetaEffects() {
+      document.body.classList.remove('meta-red-mode', 'meta-glitch-mode');
+      const alertBox = document.getElementById('metaAlertBox');
+      if (alertBox) {
+        alertBox.style.display = 'none';
+        alertBox.textContent = '';
+      }
+      document.getElementById('footerSecretSymbol').classList.add('hidden');
+      const searchInput = document.getElementById('metaSearchInput');
+      if (searchInput) {
+        searchInput.placeholder = '🔍 検索...';
+        searchInput.value = '';
+      }
+      metaTriggered = false;
+      extraStageAdded = false;
+      keyBuffer = '';
+    }
+
+    /* === 大謎トリガーとアクションの処理 === */
+    function checkMetaTrigger(type, value = '') {
+      if (!isPlaying() || !currentGame || !currentGame.metaTrick || metaTriggered) return false;
+      const trick = currentGame.metaTrick;
+      if (trick.triggerType !== type) return false;
+
+      let matched = false;
+      if (type === 'logo_clicks') {
+        const req = parseInt(trick.triggerParam, 10) || 5;
+        if (value >= req) matched = true;
+      } else if (type === 'search_keyword' || type === 'wrong_answer' || type === 'key_sequence') {
+        if (normalize(value).includes(normalize(trick.triggerParam))) matched = true;
+      } else if (type === 'footer_symbol' || type === 'time_delay') {
+        matched = true;
+      }
+
+      if (matched) {
+        executeMetaAction(trick);
+        return true;
+      }
+      return false;
+    }
+
+    function executeMetaAction(trick) {
+      metaTriggered = true;
+      const action = trick.actionType;
+      const msg = trick.actionParam || '未知の現象が発生した...';
+
+      if (action === 'alert_red') {
+        document.body.classList.add('meta-red-mode');
+        showMetaAlert(`🚨【システム警告】${msg}`);
+      } else if (action === 'alert_glitch') {
+        document.body.classList.add('meta-glitch-mode');
+        showMetaAlert(`💻【通信傍受】${msg}`);
+      } else if (action === 'rewrite_question') {
+        showMetaAlert(`⚠️【異変】問題文が書き換えられた！`);
+        document.getElementById('playQuestion').textContent = msg;
+      } else if (action === 'unlock_stage') {
+        if (trick.extraStage && !extraStageAdded) {
+          extraStageAdded = true;
+          currentStages.push({
+            question: trick.extraStage.question || '隠された最終問題',
+            answers: trick.extraStage.answers || ['escape'],
+            hint: '大謎の真相をよく見直してみよう。',
+            imageBase64: ''
+          });
+          document.getElementById('stageCounter').textContent = `Stage ${currentStageIndex + 1} / ${currentStages.length} (EXTRA出現!)`;
+          showMetaAlert(`🌟【真・大謎 解放】隠しエクストラステージが出現しました！`);
+        }
+      }
+    }
+
+    function showMetaAlert(text) {
+      const alertBox = document.getElementById('metaAlertBox');
+      alertBox.textContent = text;
+      alertBox.style.display = 'block';
+      alertBox.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function handleLogoClick() {
+      if (!isPlaying()) {
+        showListView();
+        return;
+      }
+      logoClickCount++;
+      clearTimeout(logoClickTimer);
+      logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 1500);
+      checkMetaTrigger('logo_clicks', logoClickCount);
+    }
+
+    function handleFooterSecretClick() {
+      if (!isPlaying()) return;
+      checkMetaTrigger('footer_symbol');
+    }
+
+    function handleSearchInputKey(e) {
+      if (e.key !== 'Enter') return;
+      const val = e.target.value.trim();
+      if (!val) return;
+
+      if (isPlaying()) {
+        if (checkMetaTrigger('search_keyword', val)) {
+          e.target.value = '';
+        }
+      }
+    }
+
+    function handleSearchInputChange(e) {
+      if (!isPlaying()) {
+        renderGameGrid(e.target.value.trim());
+      }
+    }
+
+    // キーボードタイピングによるコマンド入力監視
+    window.addEventListener('keydown', (e) => {
+      if (!isPlaying() || metaTriggered) return;
+      if (['input', 'textarea'].includes(document.activeElement.tagName.toLowerCase())) return;
+
+      if (e.key.length === 1) {
+        keyBuffer += e.key.toLowerCase();
+        if (keyBuffer.length > 20) keyBuffer = keyBuffer.slice(-20);
+        checkMetaTrigger('key_sequence', keyBuffer);
+      }
+    });
+
+    /* === 投稿フォーム用制御 === */
+    function toggleMetaTrickSettings(enabled) {
+      const box = document.getElementById('metaTrickOptions');
+      if (enabled) {
+        box.classList.remove('hidden');
+        updateMetaTriggerFields();
+        updateMetaActionFields();
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function updateMetaTriggerFields() {
+      const t = document.getElementById('metaTriggerType').value;
+      const label = document.getElementById('triggerParamLabel');
+      const input = document.getElementById('triggerParamInput');
+      const area = document.getElementById('triggerParamArea');
+
+      area.classList.remove('hidden');
+      if (t === 'search_keyword') {
+        label.textContent = '検索バーに入力させる合言葉';
+        input.placeholder = '例: truth, escape';
+      } else if (t === 'logo_clicks') {
+        label.textContent = 'ロゴの必要連続クリック回数';
+        input.placeholder = '例: 5';
+      } else if (t === 'key_sequence') {
+        label.textContent = 'キーボードで直接タイプさせる文字列';
+        input.placeholder = '例: open, konami';
+      } else if (t === 'time_delay') {
+        label.textContent = '発動までの経過秒数';
+        input.placeholder = '例: 60 (1分後に発動)';
+      } else if (t === 'wrong_answer') {
+        label.textContent = '回答欄に入力させる裏ワード';
+        input.placeholder = '例: はずれ, restart';
+      } else if (t === 'footer_symbol') {
+        area.classList.add('hidden');
+      }
+    }
+
+    function updateMetaActionFields() {
+      const a = document.getElementById('metaActionType').value;
+      const extraArea = document.getElementById('extraStageArea');
+      const actionParamArea = document.getElementById('actionParamArea');
+      const actionLabel = document.getElementById('actionParamLabel');
+
+      if (a === 'unlock_stage') {
+        extraArea.classList.remove('hidden');
+        actionParamArea.classList.add('hidden');
+      } else {
+        extraArea.classList.add('hidden');
+        actionParamArea.classList.remove('hidden');
+        if (a === 'rewrite_question') {
+          actionLabel.textContent = '改ざん後の新しい問題文';
+        } else {
+          actionLabel.textContent = '表示するメッセージ・暗号';
+        }
+      }
+    }
+
+    function deleteGame(gameId, event) {
+      event.stopPropagation();
+      const target = games.find(g => g.id === gameId);
+      if (!target) return;
+
+      if (confirm(`「${target.title}」を削除してもよろしいですか？`)) {
+        games = games.filter(g => g.id !== gameId);
+        saveGames(games);
+        renderGameGrid();
+      }
+    }
+
+    function renderGameGrid(filterKeyword = '') {
+      const grid = document.getElementById('gameGrid');
+      const emptyState = document.getElementById('emptyState');
+      const bestTimes = loadBestTimes();
+      grid.innerHTML = '';
+
+      let list = games;
+      if (filterKeyword) {
+        const kw = normalize(filterKeyword);
+        list = games.filter(g => normalize(g.title).includes(kw) || normalize(g.description || '').includes(kw));
+      }
+
+      if (list.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      list.forEach(game => {
+        const card = document.createElement('div');
+        card.className = 'card game-card';
+        const bestTimeSec = bestTimes[game.id];
+        const bestHtml = bestTimeSec !== undefined 
+          ? `<div class="best-badge">🏆 自己ベスト: ${formatTime(bestTimeSec)}</div>` 
+          : '';
+
+        const metaTagHtml = game.metaTrick ? `<span class="meta-tag">🌐 大謎あり</span>` : '';
+
+        card.innerHTML = `
+          <div class="game-card-content" onclick="startPlay('${game.id}')">
+            <div class="game-title">
+              <span>${escapeHtml(game.title)}</span>
+              ${metaTagHtml}
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-sub);">${escapeHtml(game.description || '概要なし')}</p>
+            ${bestHtml}
+          </div>
+          <div class="game-meta">
+            <span>全 ${game.stages.length} 問 | ${escapeHtml(game.author)}</span>
+            <button class="btn-danger" onclick="deleteGame('${game.id}', event)">削除</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function startPlay(gameId) {
+      currentGame = games.find(g => g.id === gameId);
+      if (!currentGame) return;
+
+      // ステージ配列をディープコピーして動的拡張可能にする
+      currentStages = JSON.parse(JSON.stringify(currentGame.stages));
+      currentStageIndex = 0;
+
+      document.getElementById('playTitle').textContent = currentGame.title;
+      document.getElementById('clearArea').classList.add('hidden');
+      document.getElementById('playStageArea').classList.remove('hidden');
+      
+      resetMetaEffects();
+
+      // 大謎に応じたUIやタイマーセット
+      if (currentGame.metaTrick) {
+        if (currentGame.metaTrick.triggerType === 'footer_symbol') {
+          document.getElementById('footerSecretSymbol').classList.remove('hidden');
+        } else if (currentGame.metaTrick.triggerType === 'search_keyword') {
+          document.getElementById('metaSearchInput').placeholder = '🔍 隠しコマンド...';
+        } else if (currentGame.metaTrick.triggerType === 'time_delay') {
+          const delaySec = parseInt(currentGame.metaTrick.triggerParam, 10) || 60;
+          timeTriggerTimeout = setTimeout(() => {
+            checkMetaTrigger('time_delay');
+          }, delaySec * 1000);
+        }
+      }
+
+      startTimer();
+      renderStage();
+      switchView('playView');
+    }
+
+    function renderStage() {
+      const stage = currentStages[currentStageIndex];
+      const isExtra = currentStageIndex >= currentGame.stages.length;
+      
+      document.getElementById('stageCounter').textContent = isExtra
+        ? `🌟 EXTRA STAGE / ${currentStages.length}`
+        : `Stage ${currentStageIndex + 1} / ${currentStages.length}`;
+        
+      document.getElementById('playQuestion').textContent = stage.question;
+      
+      const img = document.getElementById('playImage');
+      if (stage.imageBase64) {
+        img.src = stage.imageBase64;
+        img.classList.remove('hidden');
+      } else {
+        img.classList.add('hidden');
+      }
+
+      document.getElementById('playerAnswer').value = '';
+      document.getElementById('playFeedback').className = 'feedback';
+      document.getElementById('playHint').style.display = 'none';
+    }
+
+    function handleAnswer(event) {
+      event.preventDefault();
+      const input = document.getElementById('playerAnswer').value;
+      const stage = currentStages[currentStageIndex];
+      const feedback = document.getElementById('playFeedback');
+
+      // 裏ワード大謎のチェック
+      if (checkMetaTrigger('wrong_answer', input)) {
+        feedback.className = 'feedback error';
+        feedback.textContent = '⚡ 何かが起こったようだ...！';
+        return;
+      }
+
+      // 答えの正規化マッチング（配列でも文字列でも確実に処理）
+      const answersList = Array.isArray(stage.answers) ? stage.answers : [stage.answers];
+      const isCorrect = answersList.some(ans => normalize(ans) === normalize(input));
+
+      if (isCorrect) {
+        feedback.className = 'feedback success';
+        feedback.textContent = '⭕ 正解！仕掛けが解かれました。';
+        
+        setTimeout(() => {
+          if (currentStageIndex + 1 < currentStages.length) {
+            currentStageIndex++;
+            renderStage();
+          } else {
+            // 全問クリア（エクストラ含む）
+            stopTimer();
+            const finalSeconds = elapsedSeconds;
+            const recordResult = saveBestTime(currentGame.id, finalSeconds);
+
+            document.getElementById('finalClearTime').textContent = formatTime(finalSeconds);
+            const recordAlert = document.getElementById('recordAlert');
+            const bestDisplay = document.getElementById('bestTimeDisplay');
+
+            if (recordResult.isNew) {
+              recordAlert.classList.remove('hidden');
+              bestDisplay.textContent = `最高記録を更新しました！`;
+            } else {
+              recordAlert.classList.add('hidden');
+              bestDisplay.textContent = `自己ベスト記録: ${formatTime(recordResult.best)}`;
+            }
+
+            document.getElementById('playStageArea').classList.add('hidden');
+            document.getElementById('clearArea').classList.remove('hidden');
+            resetMetaEffects();
+          }
+        }, 800);
+      } else {
+        feedback.className = 'feedback error';
+        feedback.textContent = '❌ 不正解です。もう一度考えてみよう。';
+      }
+    }
+
+    function toggleHint() {
+      const hintBox = document.getElementById('playHint');
+      const currentHint = currentStages[currentStageIndex].hint;
+      hintBox.textContent = currentHint ? `ヒント: ${currentHint}` : 'この謎にヒントはありません。';
+      hintBox.style.display = hintBox.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function handleImageFile(file, previewImg, container) {
+      if (!file || !file.type.startsWith('image/')) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 800;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          previewImg.src = canvas.toDataURL('image/jpeg', 0.8);
+          container.classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    let stageCount = 0;
+    function addStageInput() {
+      stageCount++;
+      const container = document.getElementById('stageList');
+      const div = document.createElement('div');
+      div.className = 'stage-editor';
+      div.id = `stageBlock_${stageCount}`;
+      div.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong>通常ステージ ${stageCount}</strong>
+          ${stageCount > 1 ? `<button type="button" class="btn btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.8rem;" onclick="this.parentElement.parentElement.remove()">削除</button>` : ''}
+        </div>
+        <label>問題文</label>
+        <textarea class="stage-q" rows="2" placeholder="解くべき謎やギミックの説明" required></textarea>
+
+        <label>画像ファイル（任意）</label>
+        <div class="file-drop-area" onclick="this.querySelector('input').click()">
+          <span class="upload-label">📁 クリックして画像ファイルを選択</span>
+          <input type="file" accept="image/*" class="stage-file-input">
+        </div>
+        <div class="preview-container hidden">
+          <img class="preview-img" src="" alt="プレビュー">
+          <button type="button" class="remove-img-btn" title="画像を削除">✕</button>
+        </div>
+
+        <label>答え（複数ある場合はカンマ区切り）</label>
+        <input type="text" class="stage-ans" placeholder="例: 鍵, かぎ, key" required>
+
+        <label>ヒント（任意）</label>
+        <input type="text" class="stage-hint" placeholder="詰まったときのヒント">
+      `;
+
+      const fileInput = div.querySelector('.stage-file-input');
+      const previewWrapper = div.querySelector('.preview-container');
+      const previewImg = div.querySelector('.preview-img');
+      const removeBtn = div.querySelector('.remove-img-btn');
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleImageFile(e.target.files[0], previewImg, previewWrapper);
+        }
+      });
+
+      removeBtn.addEventListener('click', () => {
+        fileInput.value = '';
+        previewImg.src = '';
+        previewWrapper.classList.add('hidden');
+      });
+
+      container.appendChild(div);
+    }
+
+    function handleCreateGame(e) {
+      e.preventDefault();
+      const title = document.getElementById('gameTitleInput').value;
+      const desc = document.getElementById('gameDescInput').value;
+      const author = document.getElementById('gameAuthorInput').value;
+
+      const stageBlocks = document.querySelectorAll('.stage-editor');
+      const stages = [];
+
+      stageBlocks.forEach(block => {
+        const q = block.querySelector('.stage-q').value;
+        const ansRaw = block.querySelector('.stage-ans').value;
+        const hint = block.querySelector('.stage-hint').value;
+        const previewImg = block.querySelector('.preview-img');
+        const imgData = previewImg && !previewImg.closest('.preview-container').classList.contains('hidden') 
+          ? previewImg.src 
+          : '';
+
+        stages.push({
+          question: q,
+          answers: ansRaw.split(',').map(s => s.trim()).filter(Boolean),
+          hint: hint,
+          imageBase64: imgData
+        });
+      });
+
+      if (stages.length === 0) {
+        alert('少なくとも1つ以上のステージを追加してください。');
+        return;
+      }
+
+      // 大謎データ構築
+      let metaTrick = null;
+      if (document.getElementById('enableMetaTrick').checked) {
+        const actionType = document.getElementById('metaActionType').value;
+        let extraStage = null;
+        if (actionType === 'unlock_stage') {
+          const extraQ = document.getElementById('extraStageQuestion').value.trim();
+          const extraA = document.getElementById('extraStageAnswer').value.trim();
+          extraStage = {
+            question: extraQ || '【真の大謎】隠された最後の扉を開け。',
+            answers: extraA ? extraA.split(',').map(s => s.trim()).filter(Boolean) : ['escape']
+          };
+        }
+
+        metaTrick = {
+          triggerType: document.getElementById('metaTriggerType').value,
+          triggerParam: document.getElementById('triggerParamInput').value.trim(),
+          actionType: actionType,
+          actionParam: document.getElementById('actionParamInput').value.trim(),
+          extraStage: extraStage
+        };
+      }
+
+      const newGame = {
+        id: 'game_' + Date.now(),
+        title,
+        description: desc,
+        author,
+        stages,
+        metaTrick
+      };
+
+      games.unshift(newGame);
+      saveGames(games);
+      alert('ゲームを投稿しました！');
+      showListView();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        "'": '&#39;',
+        '"': '&quot;'
+      }[tag] || tag));
+    }
+
+    showListView();
+  </script>
+</body>
+</html>
